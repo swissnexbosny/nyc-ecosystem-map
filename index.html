@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New York City startup ecosystem map</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#112430);--ink:light-dark(#13242e,#e6eef2);--mute:light-dark(#56656d,#9fb2bb);--line:light-dark(#e4e0d0,#23394a);--soft:light-dark(#f3f1e6,#16303d);--acc:#d6127e;--acc2:#a8551b;--sea:light-dark(#3d7a91,#7cc0d8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);height:100dvh}
+#panel{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+#panel header{padding:20px 22px 12px}
+h1{font-size:25px;line-height:1.1;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+.sub{margin:0;color:var(--mute);font-size:15px}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 4px;margin:10px -8px 0}
+.lg{display:inline-flex;align-items:center;border:1px solid transparent;background:none;border-radius:999px;padding:3px 10px 3px 8px;font-size:14px;line-height:1.3;color:var(--mute);cursor:pointer;min-height:32px;text-align:left;white-space:nowrap}
+.lg:hover{border-color:var(--line)}.lg[aria-pressed=true]{border-color:var(--ink);color:var(--ink);background:var(--soft)}
+.lg b{font-weight:400;opacity:.7;margin-left:5px}.lg .dot{flex:none;margin-right:6px}
+.approx{display:inline-block;font-size:12px;border:1px dashed var(--line);border-radius:6px;padding:0 6px;margin-left:4px;white-space:nowrap}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+@media(max-width:760px){#app{display:flex;flex-direction:column;height:auto}#panel{border-right:0;overflow:visible;order:2}#mapwrap{order:1;height:62vh;position:sticky;top:0}h1{font-size:24px}}
+</style>
+<div id="app">
+<aside id="panel">
+<header>
+<h1>New York City startup ecosystem</h1>
+<p class="sub">Investors, incubators, university programs and public support for startups in New York City and nearby Connecticut and New Jersey. Click a pin or a name for details.</p>
+<div class="legend" id="types" role="group" aria-label="Filter by type"></div>
+</header>
+
+<style>
+.tools{padding:4px 22px 10px;border-bottom:1px solid var(--line)}
+#q{width:100%;font-size:16px;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+#q::placeholder{color:var(--mute)}
+.chips{display:flex;gap:6px;margin:10px -22px 0;padding:0 22px 2px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip b{font-weight:400;opacity:.65;margin-left:4px}
+#count{margin:8px 0 0;font-size:13px;color:var(--mute)}
+</style>
+<div class="tools">
+<label for="q" style="position:absolute;left:-9999px">Search</label>
+<input id="q" type="search" placeholder="Search by name or keyword" autocomplete="off">
+<div class="chips" id="chips" role="group" aria-label="Filter by focus"></div>
+<p id="count"></p>
+</div>
+
+<style>
+#scroll{overflow-y:auto;flex:1}
+#list{list-style:none;margin:0;padding:6px 10px 10px}
+#list li{border-radius:12px}
+#list li.on{background:var(--soft)}
+.row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:12px;cursor:pointer;border-radius:12px;min-height:44px}
+.row:hover{background:var(--soft)}
+.row .dot{flex:none;margin-top:6px}
+.row strong{display:block;font-size:16px;line-height:1.3}
+.row small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.row .nopin{display:inline-block;font-size:12px;color:var(--mute);border:1px dashed var(--line);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.more{padding:0 14px 14px 35px;font-size:15px}
+.more p{margin:0 0 8px}
+.more .addr{color:var(--mute);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+.tags span{font-size:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+.go{display:inline-block;font-weight:600;text-decoration:none;padding:8px 0}
+.go:hover{text-decoration:underline}
+#panel footer{padding:12px 22px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+#panel footer p{margin:0 0 4px}
+</style>
+<div id="scroll">
+<ul id="list" aria-label="Organizations"></ul>
+<footer>
+<p id="src">Details from organization websites and public profiles, checked <span id="updated">December 2026</span>. Offices that are not published are listed without a pin; pins marked approximate are close but not exact.</p>
+<p>Street map: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, built on OpenStreetMap data.</p>
+</footer>
+</div>
+</aside>
+
+<style>
+#mapwrap{position:relative;min-height:0}
+#map{position:absolute;inset:0;background:var(--bg)}
+#load{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.12);z-index:3;display:flex;gap:10px;align-items:center}
+.maplibregl-popup-content{background:var(--panel);color:var(--ink);border-radius:12px;padding:14px 16px 12px;box-shadow:0 8px 28px rgba(0,0,0,.18);font:15px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.maplibregl-popup-tip{border-top-color:var(--panel)!important;border-bottom-color:var(--panel)!important}
+.maplibregl-popup-close-button{font-size:22px;width:36px;height:36px;color:var(--mute)}
+.card h3{margin:0 30px 2px 0;font-size:17px;line-height:1.25}
+.card .meta{color:var(--mute);font-size:13px;margin:0 0 8px}
+.card p{margin:0 0 8px}
+.card .addr{color:var(--mute);font-size:13px}
+.maplibregl-ctrl-attrib{font-size:11px}
+.maplibregl-ctrl-group,.maplibregl-ctrl-attrib.maplibregl-compact{background:var(--panel)!important}
+.maplibregl-ctrl-attrib,.maplibregl-ctrl-attrib a{color:var(--mute)!important}
+:root[data-theme=dark] .maplibregl-ctrl button .maplibregl-ctrl-icon,:root[data-theme=dark] .maplibregl-ctrl-attrib-button{filter:invert(1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .maplibregl-ctrl button .maplibregl-ctrl-icon,:root:not([data-theme=light]) .maplibregl-ctrl-attrib-button{filter:invert(1)}}
+.maplibregl-ctrl-scale{background:var(--panel);color:var(--ink);border-color:var(--ink)}
+</style>
+<div id="mapwrap">
+<div id="map" role="region" aria-label="Map of organizations"></div>
+<div id="load"><span id="loadtxt">Loading map</span></div>
+</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
+const FOCUS = ['AI', 'Deep tech', 'Life sciences & health', 'Climate', 'Software', 'Cybersecurity', 'Fintech', 'Robotics', 'Generalist'];
+const TYPE_COLOR = {'Venture capital': '#d6127e', 'Corporate venture capital': '#7b3fc4', 'Growth equity': '#a8551b', 'Incubator & accelerator': '#0d8062', 'University program': '#1f5fbf', 'Public & nonprofit support': '#b07800'};
+
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+// Paste the Google Sheet's "Publish to web" CSV link between the quotes. Leave it empty to use places.csv from this folder.
+const SHEET_CSV_URL = '';
+
+const STYLE = () => 'https://tiles.openfreemap.org/styles/' + (isDark() ? 'dark' : 'positron');
+
+const state = {places: [], type: 'All', focus: 'All', q: '', open: null};
+let map, popup;
+
+// ---- data ----
+const num = s => { const v = parseFloat(String(s ?? '').replace(',', '.')); return Number.isFinite(v) ? v : null; };
+const safeUrl = u => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '').trim()) ? String(u).trim() : '';
+function normalize(list) {
+  const seen = new Set();
+  return list.filter(p => p && String(p.name || '').trim() && String(p.type || '').trim()).map((p, i) => {
+    let id = String(p.id || '').trim().replace(/[^\w-]/g, '') || 'row' + (i + 2);
+    while (seen.has(id)) id += '-2';
+    seen.add(id);
+    let lat = num(p.lat), lng = num(p.lng);
+    if (lat == null || lng == null || lat < 40.0 || lat > 41.4 || lng < -75.1 || lng > -73.2) lat = lng = null;
+    const focus = Array.isArray(p.focus) ? p.focus : String(p.focus || '').split(/\s*[;,]\s*/);
+    return {id, name: String(p.name).trim(), type: String(p.type).trim(), focus: focus.map(f => String(f).trim()).filter(Boolean),
+      stage: String(p.stage || '').trim(), description: String(p.description || '').trim(), website: safeUrl(p.website),
+      address: String(p.address || '').trim(), where: String(p.where || '').trim(), lat, lng,
+      precision: lng == null ? '' : String(p.precision || '').trim().toLowerCase()};
+  }).sort((a, b) => a.name.replace(/^\W+/, '').localeCompare(b.name.replace(/^\W+/, '')));
+}
+// CSV as Google Sheets publishes it: commas, double-quoted fields, "" for a quote inside a field
+function parseCSV(text) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+  return rows.filter(r => r.some(c => c.trim())).map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
+}
+// Organizations that share an address are spread on a small ring so every pin can be clicked
+function placePins() {
+  const groups = {};
+  state.places.forEach(p => { p.x = p.lng; p.y = p.lat; p.mates = []; if (p.lng != null) (groups[p.lng.toFixed(5) + ',' + p.lat.toFixed(5)] ||= []).push(p); });
+  Object.values(groups).filter(g => g.length > 1).forEach(g => g.forEach((p, i) => {
+    const a = -Math.PI / 2 + i * 2 * Math.PI / g.length, r = 22;
+    p.x = p.lng + r * Math.cos(a) / (111320 * Math.cos(p.lat * Math.PI / 180));
+    p.y = p.lat + r * Math.sin(a) / 110540;
+    p.mates = g.filter(o => o !== p).map(o => o.name);
+  }));
+}
+
+// ---- list and filters ----
+const color = t => TYPE_COLOR[t] || '#6f7d85';
+const SHORT = {'Corporate venture capital': 'Corporate VC', 'Incubator & accelerator': 'Incubators', 'University program': 'Universities', 'Public & nonprofit support': 'Public & nonprofit'};
+function matches(p) {
+  if (state.type !== 'All' && p.type !== state.type) return false;
+  if (state.focus !== 'All' && !p.focus.includes(state.focus)) return false;
+  if (!state.q) return true;
+  const hay = [p.name, p.type, p.stage, p.description, p.address, p.where, p.focus.join(' ')].join(' ').toLowerCase();
+  return state.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
+}
+function drawChips() {
+  const tc = {}; state.places.forEach(p => tc[p.type] = (tc[p.type] || 0) + 1);
+  const types = [...Object.keys(TYPE_COLOR), ...Object.keys(tc).filter(t => !TYPE_COLOR[t]).sort()].filter(t => tc[t]);
+  $('types').innerHTML = types.map(t =>
+    `<button class="lg" type="button" data-t="${esc(t)}" aria-pressed="${state.type === t}" title="${esc(t)}"><span class="dot" style="background:${color(t)}"></span>${esc(SHORT[t] || t)}<b>${tc[t]}</b></button>`).join('');
+  const pool = state.places.filter(p => state.type === 'All' || p.type === state.type);
+  const counts = {All: pool.length};
+  pool.forEach(p => p.focus.forEach(f => counts[f] = (counts[f] || 0) + 1));
+  const extra = Object.keys(counts).filter(f => f !== 'All' && !FOCUS.includes(f)).sort();
+  if (state.focus !== 'All' && !counts[state.focus]) state.focus = 'All';
+  $('chips').innerHTML = ['All', ...FOCUS.filter(f => counts[f]), ...extra].map(f =>
+    `<button class="chip" type="button" data-f="${esc(f)}" aria-pressed="${state.focus === f}">${esc(f === 'All' ? 'All focus areas' : f)}<b>${counts[f]}</b></button>`).join('');
+}
+function details(p) {
+  const site = p.website ? `<a class="go" href="${esc(p.website)}" target="_blank" rel="noopener">Visit ${esc(host(p.website))} &rarr;</a>` : '';
+  const same = p.mates && p.mates.length ? `<p class="addr">Same address as ${esc(p.mates.join(', '))}.</p>` : '';
+  return `<div class="tags">${p.focus.map(f => `<span>${esc(f)}</span>`).join('')}</div>
+    <p>${esc(p.description)}</p>
+    <p class="addr">${esc(p.address || p.where)}${p.precision === 'approx' ? ' <span class="approx">pin approximate</span>' : ''}</p>${same}
+    ${site}`;
+}
+function drawList() {
+  const shown = state.places.filter(matches);
+  const pinned = shown.filter(p => p.lng != null).length;
+  $('count').textContent = `${shown.length} of ${state.places.length} shown, ${pinned} on the map`;
+  $('list').innerHTML = shown.map(p => `<li id="li-${esc(p.id)}" class="${state.open === p.id ? 'on' : ''}">
+    <button class="row" type="button" data-id="${esc(p.id)}" aria-expanded="${state.open === p.id}">
+      <span class="dot" style="background:${color(p.type)}"></span>
+      <span><strong>${esc(p.name)}${p.lng == null ? '<span class="nopin">no pin</span>' : ''}</strong><small>${esc(p.type)} · ${esc([p.stage, p.focus.join(', ')].filter(Boolean).join(' · '))}</small></span>
+    </button>${state.open === p.id ? `<div class="more">${details(p)}</div>` : ''}</li>`).join('') || '<li style="padding:14px;color:var(--mute)">Nothing matches. Try another word or filter.</li>';
+  if (map && map.getLayer('pins')) {
+    const ids = shown.filter(p => p.lng != null).map(p => p.id);
+    ['pins', 'pin-labels'].forEach(l => map.setFilter(l, ['in', ['get', 'id'], ['literal', ids]]));
+  }
+}
+function card(p) {
+  return `<div class="card"><h3>${esc(p.name)}</h3><p class="meta">${esc([p.type, p.stage].filter(Boolean).join(' · '))}</p>${details(p)}</div>`;
+}
+function select(id, fromMap) {
+  const p = state.places.find(x => x.id === id);
+  if (!p) return;
+  state.open = state.open === id && !fromMap ? null : id;
+  drawList();
+  if (map && map.getLayer('pin-sel')) map.setFilter('pin-sel', ['==', ['get', 'id'], state.open || '']);
+  const old = popup; popup = null;
+  if (old) old.remove();
+  if (state.open && p.lng != null && map) {
+    if (!fromMap) map.flyTo({center: [p.x, p.y], zoom: Math.max(map.getZoom(), p.mates.length ? 17 : 15), essential: true});
+    const pp = new maplibregl.Popup({offset: 14, maxWidth: '300px', focusAfterOpen: false}).setLngLat([p.x, p.y]).setHTML(card(p));
+    pp.on('close', () => { if (pp === popup) { popup = null; state.open = null; drawList(); map.setFilter('pin-sel', ['==', ['get', 'id'], '']); } });
+    popup = pp; pp.addTo(map);
+  }
+  const li = state.open && $('li-' + id); if (li && innerWidth > 760) li.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+$('types').addEventListener('click', e => { const b = e.target.closest('.lg'); if (!b) return; state.type = state.type === b.dataset.t ? 'All' : b.dataset.t; drawChips(); drawList(); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; state.focus = b.dataset.f; drawChips(); drawList(); });
+$('q').addEventListener('input', e => { state.q = e.target.value.trim(); drawList(); });
+$('list').addEventListener('click', e => { const b = e.target.closest('.row'); if (b) select(b.dataset.id, false); });
+function pinGeo() {
+  return {type: 'FeatureCollection', features: state.places.filter(p => p.lng != null).map(p => ({type: 'Feature', properties: {id: p.id, name: p.name, color: color(p.type)}, geometry: {type: 'Point', coordinates: [p.x, p.y]}}))};
+}
+// First view: Manhattan below Central Park and nearby Brooklyn, so an outlying pin does not zoom the whole map out
+function startBounds() {
+  const pts = state.places.filter(p => p.lng != null), core = pts.filter(p => p.lng > -74.03 && p.lng < -73.95 && p.lat > 40.69 && p.lat < 40.775);
+  const b = new maplibregl.LngLatBounds(); (core.length ? core : pts).forEach(p => b.extend([p.x, p.y]));
+  return b;
+}
+
+// ---- map ----
+let geo = null;
+function addOverlay() {
+  if (map.getSource('places')) return;
+  const dark = isDark();
+  map.addSource('places', {type: 'geojson', data: geo});
+  map.addLayer({id: 'pins', type: 'circle', source: 'places', paint: {'circle-color': ['get', 'color'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 15, 8, 18, 11], 'circle-stroke-width': 2, 'circle-stroke-color': dark ? '#0d1c24' : '#ffffff'}});
+  map.addLayer({id: 'pin-sel', type: 'circle', source: 'places', filter: ['==', ['get', 'id'], state.open || ''], paint: {'circle-color': ['get', 'color'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 7, 15, 11, 18, 14], 'circle-stroke-width': 3, 'circle-stroke-color': dark ? '#ffffff' : '#13242e'}});
+  map.addLayer({id: 'pin-labels', type: 'symbol', source: 'places', minzoom: 13.2, layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-optional': true}, paint: {'text-color': dark ? '#e6eef2' : '#13242e', 'text-halo-color': dark ? '#0d1c24' : '#ffffff', 'text-halo-width': 1.6}});
+  drawList();
+}
+let styleNow = '';
+function applyTheme() {
+  if (!map || STYLE() === styleNow) return;
+  styleNow = STYLE();
+  map.setStyle(styleNow, {diff: false});
+}
+new MutationObserver(applyTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+function startMap() {
+  if (!window.maplibregl) { $('loadtxt').textContent = 'The map library could not load. The list still works.'; return; }
+  geo = pinGeo();
+  const b = startBounds();
+  styleNow = STYLE();
+  map = new maplibregl.Map({
+    container: 'map', style: styleNow, ...(b.isEmpty() ? {center: [-73.99, 40.735], zoom: 12} : {bounds: b, fitBoundsOptions: {padding: 50}}), minZoom: 9, maxZoom: 18.5,
+    maxBounds: [[-75.05, 40.05], [-73.25, 41.3]], dragRotate: false, pitchWithRotate: false
+  });
+  map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
+  map.addControl(new maplibregl.ScaleControl({unit: 'imperial'}), 'bottom-left');
+  map.on('style.load', addOverlay);
+  map.on('click', 'pins', e => select(e.features[0].properties.id, true));
+  map.on('mouseenter', 'pins', () => map.getCanvas().style.cursor = 'pointer');
+  map.on('mouseleave', 'pins', () => map.getCanvas().style.cursor = '');
+  map.once('idle', () => $('load') && $('load').remove());
+  map.on('error', e => { console.warn(e.error && e.error.message); if (!map.getSource('places') && $('load')) $('loadtxt').textContent = 'The street map could not load. The list still works.'; });
+}
+
+const fromFile = () => fetch(base + 'places.csv', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('places.csv answered ' + r.status); return r.text(); }).then(t => ({places: normalize(parseCSV(t))}));
+const fromSheet = () => fetch(SHEET_CSV_URL, {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error('Sheet answered ' + r.status); return r.text(); })
+  .then(t => { const places = normalize(parseCSV(t)); if (!places.length) throw new Error('The sheet has no rows with a name and a type'); return {places, sheet: true}; });
+(SHEET_CSV_URL ? fromSheet().catch(err => { console.warn('Using places.csv because the Google Sheet could not be read:', err); return fromFile(); }) : fromFile()).then(d => {
+  state.places = d.places;
+  placePins();
+  if (d.sheet) $('src').textContent = 'Details come from the team\'s Google Sheet and update a few minutes after it is edited. Offices that are not published are listed without a pin; pins marked approximate are close but not exact.';
+  drawChips(); drawList(); startMap();
+}).catch(err => { $('loadtxt').textContent = 'The map data could not load. Please reload the page.'; console.error(err); });
+
+}
+</script>
+</body>
+</html>
