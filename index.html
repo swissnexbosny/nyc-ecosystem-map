@@ -123,7 +123,7 @@ const TYPE_COLOR = {'Venture capital': '#d6127e', 'Corporate venture capital': '
 
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 // Paste the Google Sheet's "Publish to web" CSV link between the quotes. Leave it empty to use places.csv from this folder.
-const SHEET_CSV_URL = '';
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1a22kcg18TkCM0I9qAKiasPeVgUJdWRVMibhKU7vmIuU/edit?usp=sharing';
 
 const STYLE = () => 'https://tiles.openfreemap.org/styles/' + (isDark() ? 'dark' : 'positron');
 
