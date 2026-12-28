@@ -23,12 +23,12 @@ Swissnex already has this sheet: "New York Ecosystem Map places - December 2026"
 1. **Create the sheet.** In Google Sheets, create a blank spreadsheet, then **File > Import > Upload** and choose `places.csv`. Pick "Replace spreadsheet". Rename the tab to `places`.
 2. **Add the pin tool.** Open **Extensions > Apps Script**, delete what is there, paste the contents of `apps-script/Code.gs`, and save. Reload the sheet. A **Map** menu appears next to Help.
 3. **Fix the approximate pins.** Click **Map > Fill in missing and approximate pins**. The first time, Google asks you to authorize the script. It fills in `lat` and `lng` for every row with an address and no position, or with `approx` in the `precision` column, using Google's geocoder.
-4. **Publish the sheet.** Open **File > Share > Publish to web**. Choose the `places` tab and "Comma-separated values (.csv)", then click **Publish** and copy the link.
-5. **Connect the map.** In `index.html` on GitHub, find the line `const SHEET_CSV_URL = '';` near the top of the script and paste the link between the quotes. Commit the change.
+4. **Share the sheet.** Click **Share**, set General access to "Anyone with the link" as Viewer, and copy the link. (A **File > Share > Publish to web** CSV link of the `places` tab also works.)
+5. **Connect the map.** In `index.html` on GitHub, find the line `const SHEET_CSV_URL = '...';` near the top of the script and put the link between the quotes. The map turns a share link into the sheet's CSV download link by itself. Commit the change. This copy of `index.html` already points at the Swissnex New York sheet.
 
-From then on, the map reads the sheet each time it loads. Google refreshes the published copy a few minutes after an edit. If the sheet cannot be read, the map falls back to `places.csv`.
+From then on, the map reads the sheet each time it loads, so edits show up on the next reload. GitHub Pages takes a minute or two to publish a commit, and your browser may keep the old page until you force a reload (Cmd+Shift+R or Ctrl+Shift+R). If the sheet cannot be read, for example because its sharing was restricted, the map falls back to `places.csv` and says so in the browser console.
 
-If your Google Workspace administrator has turned off "Publish to web", leave `SHEET_CSV_URL` empty. After editing the sheet, use **File > Download > Comma-separated values**, rename the file to `places.csv`, and upload it to the repository to replace the old one.
+If the sheet cannot be shared outside Swissnex, leave `SHEET_CSV_URL` empty. After editing the sheet, use **File > Download > Comma-separated values**, rename the file to `places.csv`, and upload it to the repository to replace the old one.
 
 ## Columns
 

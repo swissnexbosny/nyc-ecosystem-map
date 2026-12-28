@@ -122,8 +122,11 @@ const FOCUS = ['AI', 'Deep tech', 'Life sciences & health', 'Climate', 'Software
 const TYPE_COLOR = {'Venture capital': '#d6127e', 'Corporate venture capital': '#7b3fc4', 'Growth equity': '#a8551b', 'Incubator & accelerator': '#0d8062', 'University program': '#1f5fbf', 'Public & nonprofit support': '#b07800'};
 
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
-// Paste the Google Sheet's "Publish to web" CSV link between the quotes. Leave it empty to use places.csv from this folder.
-const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1a22kcg18TkCM0I9qAKiasPeVgUJdWRVMibhKU7vmIuU/edit?usp=sharing';
+// The Google Sheet the map reads. A normal share link (".../edit?usp=sharing") works if the sheet is shared as
+// "Anyone with the link can view"; so does a "Publish to web" CSV link. Leave it empty to use places.csv from this folder.
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1a22kcg18TkCM0I9qAKiasPeVgUJdWRVMibhKU7vmIuU/export?format=csv&gid=1207463239';
+// Turns a share or edit link into the sheet's CSV download link; other links pass through unchanged.
+const csvLink = u => { const m = u.match(/docs\.google\.com\/spreadsheets\/d\/([\w-]{20,})\/(?:edit|view|htmlview)\b/); if (!m) return u; const g = u.match(/[#&?]gid=(\d+)/); return 'https://docs.google.com/spreadsheets/d/' + m[1] + '/export?format=csv' + (g ? '&gid=' + g[1] : ''); };
 
 const STYLE = () => 'https://tiles.openfreemap.org/styles/' + (isDark() ? 'dark' : 'positron');
 
@@ -293,7 +296,7 @@ function startMap() {
 }
 
 const fromFile = () => fetch(base + 'places.csv', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error('places.csv answered ' + r.status); return r.text(); }).then(t => ({places: normalize(parseCSV(t))}));
-const fromSheet = () => fetch(SHEET_CSV_URL, {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error('Sheet answered ' + r.status); return r.text(); })
+const fromSheet = () => fetch(csvLink(SHEET_CSV_URL), {cache: 'no-store'}).then(r => { if (!r.ok) throw new Error('Sheet answered ' + r.status); return r.text(); })
   .then(t => { const places = normalize(parseCSV(t)); if (!places.length) throw new Error('The sheet has no rows with a name and a type'); return {places, sheet: true}; });
 (SHEET_CSV_URL ? fromSheet().catch(err => { console.warn('Using places.csv because the Google Sheet could not be read:', err); return fromFile(); }) : fromFile()).then(d => {
   state.places = d.places;
